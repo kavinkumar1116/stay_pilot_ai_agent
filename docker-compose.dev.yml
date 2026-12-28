@@ -1,0 +1,41 @@
+version: "3.9"
+
+# Development compose: runs PostgreSQL (pgvector) and Redis in Docker
+# while running apps & microservices locally via `pnpm dev` (Turborepo).
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: staypilot-postgres-dev
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-staypilot_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      POSTGRES_DB: ${POSTGRES_DB:-staypilot_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./infrastructure/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-staypilot_admin} -d ${POSTGRES_DB:-staypilot_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: staypilot-redis-dev
+    command: redis-server --requirepass ${REDIS_PASSWORD:-change_me_redis_password}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-change_me_redis_password}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_dev_data:
+  redis_dev_data:
