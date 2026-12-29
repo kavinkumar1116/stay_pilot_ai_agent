@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/src/generated
+.git
+.env
+.env.*
+!.env.example
+*.log
+postgres_data
+redis_data
+uploads

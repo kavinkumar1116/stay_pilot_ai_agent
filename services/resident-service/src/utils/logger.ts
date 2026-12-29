@@ -1,4 +1,4 @@
-import { createLogger } from '@staypilot/shared-logger';
+import { createLogger, Logger } from '@staypilot/shared-logger';
 import { env } from '../config/env.js';
 
-export const logger = createLogger(env.serviceName);
+export const logger: Logger = createLogger(env.serviceName);
