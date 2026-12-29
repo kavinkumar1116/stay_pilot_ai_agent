@@ -3,13 +3,24 @@ import { verifyAccessToken } from '@staypilot/shared-auth';
 import { UnauthorizedError } from '@staypilot/shared-errors';
 import { env } from '../config/env.js';
 
+const PUBLIC_AUTH_PATHS = new Set([
+  '/register',
+  '/login',
+  '/refresh',
+  '/logout',
+  '/forgot-password',
+  '/reset-password',
+]);
+
 export function authenticateGateway(req: Request, _res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    throw new UnauthorizedError('Missing Bearer authorization header');
+  const cookieToken = req.cookies?.accessToken as string | undefined;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : cookieToken;
+
+  if (!token) {
+    throw new UnauthorizedError('Authentication required');
   }
 
-  const token = authHeader.slice(7);
   const payload = verifyAccessToken(token, env.jwtAccessSecret);
 
   req.headers['x-tenant-id'] = payload.tenantId;
@@ -18,4 +29,12 @@ export function authenticateGateway(req: Request, _res: Response, next: NextFunc
   req.headers['x-user-email'] = payload.email;
 
   next();
+}
+
+export function authenticateAuthRoute(req: Request, res: Response, next: NextFunction): void {
+  if (PUBLIC_AUTH_PATHS.has(req.path)) {
+    next();
+    return;
+  }
+  authenticateGateway(req, res, next);
 }

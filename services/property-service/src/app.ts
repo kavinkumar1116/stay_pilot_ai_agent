@@ -2,6 +2,7 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { healthRouter } from './routes/health.routes.js';
+import { propertyRouter } from './routes/property.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 export function createApp(): Express {
@@ -12,6 +13,7 @@ export function createApp(): Express {
   app.use(express.json({ limit: '2mb' }));
 
   app.use(healthRouter);
+  app.use(propertyRouter);
 
   app.use(errorHandler);
   return app;
