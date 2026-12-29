@@ -2,11 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import { extractTenantContext } from '@staypilot/shared-auth';
 import { TenantContext } from '@staypilot/shared-types';
 
-declare global {
-  namespace Express {
-    interface Request {
-      tenantContext?: TenantContext;
-    }
+declare module 'express' {
+  interface Request {
+    tenantContext?: TenantContext;
   }
 }
 
