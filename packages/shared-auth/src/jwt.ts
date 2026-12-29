@@ -17,3 +17,19 @@ export function verifyAccessToken(token: string, secret: string): JwtPayload {
     throw new UnauthorizedError('Invalid or expired access token');
   }
 }
+
+export function signRefreshToken(
+  payload: JwtPayload,
+  secret: string,
+  expiresIn: string | number = '7d',
+): string {
+  return jwt.sign(payload, secret, { expiresIn } as SignOptions);
+}
+
+export function verifyRefreshToken(token: string, secret: string): JwtPayload {
+  try {
+    return jwt.verify(token, secret) as JwtPayload;
+  } catch {
+    throw new UnauthorizedError('Invalid or expired refresh token');
+  }
+}

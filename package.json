@@ -11,6 +11,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:mvp": "turbo run dev --filter=@staypilot/frontend --filter=@staypilot/api-gateway --filter=@staypilot/auth-service --filter=@staypilot/property-service --filter=@staypilot/resident-service --filter=@staypilot/billing-service",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
