@@ -1,5 +1,3 @@
-version: "3.9"
-
 # Development compose: runs PostgreSQL (pgvector) and Redis in Docker
 # while running apps & microservices locally via `pnpm dev` (Turborepo).
 
