@@ -1,0 +1,231 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: staypilot-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - frontend
+      - api-gateway
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: staypilot-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-staypilot_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-staypilot_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-staypilot_admin} -d ${POSTGRES_DB:-staypilot_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: staypilot-redis
+    command: redis-server /usr/local/etc/redis/redis.conf --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  frontend:
+    image: ${ECR_REGISTRY}/staypilot-frontend:${IMAGE_TAG:-latest}
+    container_name: staypilot-frontend
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      PORT: 3000
+    depends_on:
+      - api-gateway
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  api-gateway:
+    image: ${ECR_REGISTRY}/staypilot-api-gateway:${IMAGE_TAG:-latest}
+    container_name: staypilot-api-gateway
+    ports:
+      - "4000:4000"
+    env_file: .env
+    environment:
+      PORT: 4000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      PROPERTY_SERVICE_URL: http://property-service:4002
+      RESIDENT_SERVICE_URL: http://resident-service:4003
+      BILLING_SERVICE_URL: http://billing-service:4004
+      TICKET_SERVICE_URL: http://ticket-service:4005
+      NOTIFICATION_SERVICE_URL: http://notification-service:4006
+      AI_AGENT_SERVICE_URL: http://ai-agent-service:4007
+      DOCUMENT_SERVICE_URL: http://document-service:4008
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  auth-service:
+    image: ${ECR_REGISTRY}/staypilot-auth:${IMAGE_TAG:-latest}
+    container_name: staypilot-auth-service
+    ports:
+      - "4001:4001"
+    env_file: .env
+    environment:
+      PORT: 4001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  property-service:
+    image: ${ECR_REGISTRY}/staypilot-property:${IMAGE_TAG:-latest}
+    container_name: staypilot-property-service
+    ports:
+      - "4002:4002"
+    env_file: .env
+    environment:
+      PORT: 4002
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  resident-service:
+    image: ${ECR_REGISTRY}/staypilot-resident:${IMAGE_TAG:-latest}
+    container_name: staypilot-resident-service
+    ports:
+      - "4003:4003"
+    env_file: .env
+    environment:
+      PORT: 4003
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  billing-service:
+    image: ${ECR_REGISTRY}/staypilot-billing:${IMAGE_TAG:-latest}
+    container_name: staypilot-billing-service
+    ports:
+      - "4004:4004"
+    env_file: .env
+    environment:
+      PORT: 4004
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  ticket-service:
+    image: ${ECR_REGISTRY}/staypilot-ticket-service:${IMAGE_TAG:-latest}
+    container_name: staypilot-ticket-service
+    ports:
+      - "4005:4005"
+    env_file: .env
+    environment:
+      PORT: 4005
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  notification-service:
+    image: ${ECR_REGISTRY}/staypilot-notification-service:${IMAGE_TAG:-latest}
+    container_name: staypilot-notification-service
+    ports:
+      - "4006:4006"
+    env_file: .env
+    environment:
+      PORT: 4006
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  ai-agent-service:
+    image: ${ECR_REGISTRY}/staypilot-ai-agent-service:${IMAGE_TAG:-latest}
+    container_name: staypilot-ai-agent-service
+    ports:
+      - "4007:4007"
+    env_file: .env
+    environment:
+      PORT: 4007
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+  document-service:
+    image: ${ECR_REGISTRY}/staypilot-document-service:${IMAGE_TAG:-latest}
+    container_name: staypilot-document-service
+    ports:
+      - "4008:4008"
+    env_file: .env
+    environment:
+      PORT: 4008
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - staypilot-net
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads_data:
+
+networks:
+  staypilot-net:
+    driver: bridge
