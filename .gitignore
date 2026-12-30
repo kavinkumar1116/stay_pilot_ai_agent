@@ -17,6 +17,7 @@ out/
 .env.production.local
 *.env
 !.env.example
+infrastructure/database/init/02-create-service-users.sh
 
 # Logs
 logs/
